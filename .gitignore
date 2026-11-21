@@ -1,0 +1,8 @@
+resultado-*
+teste-e2e/
+build.log
+.nix-cliente
+e2e.log
+dist/
+.pdf-fonte/
+advpp.db*

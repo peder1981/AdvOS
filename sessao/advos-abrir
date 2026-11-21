@@ -1,0 +1,6 @@
+#!/bin/sh
+# Abre uma tela AdvPL (PO-UI) numa janela de aplicativo, sem barra de endereço.
+export PATH="/run/wrappers/bin:/run/current-system/sw/bin:@path@:@out@/bin:$PATH"
+exec chromium --app="$1" --user-data-dir="$HOME/.config/advos-painel" \
+  --no-first-run --no-default-browser-check --ozone-platform-hint=auto \
+  --disable-features=TranslateUI

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Sobe o painel AdvPL (porta 8686, usuário da sessão) e abre a janela dele.
+export PATH="/run/wrappers/bin:/run/current-system/sw/bin:@path@:@out@/bin:$PATH"
+# No live também abre o instalador (porta 8687, serviço root advos-instalador).
+cd "$HOME" || exit 1
+espera() {
+  for _ in $(seq 150); do curl -sf -o /dev/null "$1" && return 0; sleep 0.2; done
+  return 1
+}
+# Se o servidor cair, volta sozinho.
+( while :; do advplc serve @out@/share/advos/painel.prw --port 8686; sleep 1; done ) &
+# Apps PO-UI (Mini IDE, Monitor): cada janela /app/<nome> é uma sessão própria.
+export ADVPP_APPS_DIR=@out@/share/advos/apps
+( while :; do advplc serve --apps "$ADVPP_APPS_DIR" --port 8688; sleep 1; done ) &
+espera http://localhost:8686/ && advos-abrir http://localhost:8686 &
+if [ -e /etc/advos/live ]; then
+  sleep 2
+  espera http://localhost:8687/ && advos-abrir http://localhost:8687 &
+fi
+wait
