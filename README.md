@@ -210,3 +210,9 @@ particiona, formata e instala o sistema num disco virtual de 24 GB e devolve
 O PDF [docs/AdvOS.pdf](docs/AdvOS.pdf) cobre a arquitetura, o boot, o instalador por dentro,
 cada módulo X-Polio e Nix, a segurança, os testes e as armadilhas resolvidas. A fonte é
 [docs/AdvOS.md](docs/AdvOS.md); para regenerar o PDF, rode `make pdf`.
+
+## Licença
+
+Copyright 2026 Peder Munksgaard.
+
+Distribuído sob a [Licença Apache 2.0](LICENSE).
