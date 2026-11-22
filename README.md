@@ -10,7 +10,7 @@ servidos pelo `advplc serve`.
 
 ![AdvOS live: painel X-Polio em X-Polio, com o instalador na aba ao lado (QEMU)](docs/img/qemu-01-live.png)
 
-<sub>Captura real da ISO 0.1.0 inicializada no QEMU/KVM pelo teste ponta a ponta (`make teste`).
+<sub>Captura real da ISO 0.1.1 inicializada no QEMU/KVM (mesmo boot da fase 1 do `make teste`, com F4 para trazer o painel à frente).
 As abas no topo são janelas do sway: "Instalar o AdvOS" e "AdvOS".</sub>
 
 📘 **Documentação completa (PDF):** [docs/AdvOS.pdf](docs/AdvOS.pdf)

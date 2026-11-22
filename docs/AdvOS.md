@@ -401,7 +401,7 @@ Resultado com a ISO 0.1.1 publicada: **E2E-OK**. A instalação automática term
 
 ### 10.3 Sobre as capturas desta documentação
 
-- `qemu-01-live.png` e `qemu-02-login.png` são capturas reais do `make teste`.
+- `qemu-01-live.png` e `qemu-02-login.png` são capturas reais da ISO 0.1.1 no QEMU: a do login vem da fase 3 do `make teste`; a do live, do mesmo boot da fase 1 com F4 para trazer o painel à frente.
 - As demais foram feitas com `advplc serve` no computador de desenvolvimento, num namespace de
   usuário sem privilégios, com `/mnt` em tmpfs e com os comandos de sistema (`lsblk`,
   `sgdisk`, `mkfs.*`, `nixos-install`, `nmcli`, `bluetoothctl`, `wpctl`, `systemctl`...)
