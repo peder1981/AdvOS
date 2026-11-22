@@ -7,6 +7,8 @@ espera() {
   for _ in $(seq 150); do curl -sf -o /dev/null "$1" && return 0; sleep 0.2; done
   return 1
 }
+# Saída dos comandos (ConOut de Exec) fica no journal, não no painel de log da janela.
+export ADVPP_WEBUI_HIDE_LOG=1
 # Se o servidor cair, volta sozinho.
 ( while :; do advplc serve @out@/share/advos/painel.prw --port 8686; sleep 1; done ) &
 # Apps PO-UI (Mini IDE, Monitor): cada janela /app/<nome> é uma sessão própria.

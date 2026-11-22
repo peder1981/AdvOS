@@ -114,18 +114,18 @@ serviço `advos-primeiro-boot` cria o usuário e o greetd abre a tela de login.<
 
 ## Baixar e gravar
 
-A ISO 0.1.0 está na página de [Releases](https://github.com/peder1981/AdvOS/releases). Ela
+A ISO 0.1.1 está na página de [Releases](https://github.com/peder1981/AdvOS/releases). Ela
 vem dividida em duas partes, porque o GitHub limita cada arquivo a 2 GB:
 
 ```sh
-cat advos-0.1.0-x86_64.iso.part-* > advos-0.1.0-x86_64.iso
-sha256sum -c advos-0.1.0-x86_64.iso.sha256
+cat advos-0.1.1-x86_64.iso.part-* > advos-0.1.1-x86_64.iso
+sha256sum -c advos-0.1.1-x86_64.iso.sha256
 ```
 
 Grave no pendrive. Troque `/dev/sdX` pelo pendrive: **tudo o que estiver nele será apagado**.
 
 ```sh
-sudo dd if=advos-0.1.0-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sudo dd if=advos-0.1.1-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
 ### Pré-requisito no Chromebook
@@ -159,7 +159,7 @@ Requer Nix com flakes e o usuário no grupo `nix-users`.
 ```sh
 make nix-cliente # uma vez: cliente Nix 2.28 (o daemon do sistema continua o mesmo)
 make advplc      # opcional: recompila vendor/advplc a partir de ../AdvPP
-make iso         # gera resultado-iso/iso/advos-0.1.0-x86_64.iso
+make iso         # gera resultado-iso/iso/advos-0.1.1-x86_64.iso
 ```
 
 ## Testes
@@ -202,7 +202,7 @@ particiona, formata e instala o sistema num disco virtual de 24 GB e devolve
 | `nix/live.nix` | ISO live e serviço do instalador |
 | `nix/pacote.nix` | Pacote `advos`: advplc, fontes, scripts de sessão |
 | `tests/` | Testes de unidade (X-Polio), do serve e ponta a ponta (QEMU) |
-| `vendor/advplc` | Binário do AdvPP v4.8.2 (ver `vendor/advplc.rev`) |
+| `vendor/advplc` | Binário do AdvPP v4.8.5 (ver `vendor/advplc.rev`) |
 | `docs/` | Documentação completa (`AdvOS.md` / `AdvOS.pdf`) e capturas |
 
 ## Documentação

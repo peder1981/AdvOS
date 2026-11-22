@@ -1,6 +1,6 @@
 # AdvOS — Documentação Técnica
 
-> Sistema operacional com a interface inteira escrita em X-Polio, rodando sobre o AdvPP e o NixOS. Versão 0.1.0.
+> Sistema operacional com a interface inteira escrita em X-Polio, rodando sobre o AdvPP e o NixOS. Versão 0.1.1.
 
 ## 1. Visão geral
 
@@ -11,16 +11,16 @@ operacional, um editor de código com terminal e um monitor do sistema.
 
 | Item | Valor |
 |------|-------|
-| Versão | 0.1.0 |
+| Versão | 0.1.1 |
 | Aparelho-alvo | Lenovo 100e Gen 3 Chromebook (placa Google Vilboz, família zork, AMD 3015e "Dali") |
 | Firmware exigido | UEFI Full ROM do MrChromebox |
 | Base | NixOS 25.05, kernel LTS 6.12 |
-| Compilador/VM | AdvPP `advplc` v4.8.2 |
+| Compilador/VM | AdvPP `advplc` v4.8.5 |
 | Interface | Componentes X-Polio servidos por `advplc serve` e exibidos em Chromium `--app` |
 | Gerenciador de janelas | sway (Wayland), layout em abas |
 | Login | greetd + tuigreet |
 | Fontes X-Polio | 5 arquivos `.prw`, cerca de 1.500 linhas, codificação CP-1252 |
-| ISO | `advos-0.1.0-x86_64.iso`, 2,37 GB |
+| ISO | `advos-0.1.1-x86_64.iso`, 2,37 GB |
 | SHA-256 da ISO | `4d2f70d064e32426dddf55e503095551193a6ab09ad06e48fc7424b25f63fda8` |
 
 ![AdvOS live no QEMU: painel e instalador abertos](img/qemu-01-live.png)
@@ -66,7 +66,9 @@ operacional, um editor de código com terminal e um monitor do sistema.
 | `advplc run instalador.prw` (serviço `advos-autoinstall`) | root | — | só com `advos.autoinstall=` no kernel |
 
 Os servidores escutam apenas em `localhost`. O `advos-painel` reinicia sozinho
-o servidor que cair (`while :; do advplc serve ...; sleep 1; done`).
+o servidor que cair (`while :; do advplc serve ...; sleep 1; done`). Ele exporta
+`ADVPP_WEBUI_HIDE_LOG=1`: a saída dos comandos de sistema (o `ConOut` de `Exec`) vai para o
+log da sessão e não aparece no painel de log da janela.
 
 ### 2.3 Como uma tela X-Polio nasce de X-Polio
 
@@ -287,7 +289,8 @@ vira a rota `/app/<nome>`, e cada janela é uma sessão independente.
 - **Aba Editor:** `AdvCodeEditor` (CodeMirror 6 com realce X-Polio). O **Ctrl+S** grava o fonte
   num arquivo temporário e roda `advplc check <arq> --format json` em `Spawn`. O JSON traz `ok`,
   `line`, `col` e `message`. O erro vira um marcador na linha e coluna e aparece na etiqueta
-  de status.
+  de status. Se a saída não for JSON (por exemplo, o `advplc` abortou), a etiqueta mostra
+  a saída como aviso em vez de quebrar a tela.
 
 ![Erro marcado pelo advplc check](img/ide-02-erro.png)
 
@@ -393,7 +396,7 @@ suspender.
 | 2. Instalação automática | Boot com `advos.autoinstall=/dev/vda` num disco qcow2 de 24 GB; o `instalador.prw` instala com `teste`/`teste123` | `ADVOS-INSTALL-RC=OK` na serial |
 | 3. Boot UEFI do disco | OVMF; primeiro boot cria o usuário | `ADVOS-PRIMEIRO-BOOT-OK` na serial e captura `fase3-login.ppm` |
 
-Resultado com a ISO 0.1.0 publicada: **E2E-OK**. A instalação automática terminou em cerca de
+Resultado com a ISO 0.1.1 publicada: **E2E-OK**. A instalação automática terminou em cerca de
 330 s de VM.
 
 ### 10.3 Sobre as capturas desta documentação
@@ -410,7 +413,7 @@ Resultado com a ISO 0.1.0 publicada: **E2E-OK**. A instalação automática term
 ```sh
 make nix-cliente   # uma vez
 make advplc        # opcional: recompila vendor/advplc a partir de ../AdvPP
-make iso           # resultado-iso/iso/advos-0.1.0-x86_64.iso
+make iso           # resultado-iso/iso/advos-0.1.1-x86_64.iso
 make unidade       # testes rápidos
 make teste         # testes + ponta a ponta em QEMU
 make pdf           # regenera este documento
@@ -419,9 +422,9 @@ make pdf           # regenera este documento
 Na release do GitHub, a ISO vem em duas partes (limite de 2 GB por arquivo):
 
 ```sh
-cat advos-0.1.0-x86_64.iso.part-* > advos-0.1.0-x86_64.iso
-sha256sum -c advos-0.1.0-x86_64.iso.sha256
-sudo dd if=advos-0.1.0-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+cat advos-0.1.1-x86_64.iso.part-* > advos-0.1.1-x86_64.iso
+sha256sum -c advos-0.1.1-x86_64.iso.sha256
+sudo dd if=advos-0.1.1-x86_64.iso of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
 No Chromebook com o firmware MrChromebox UEFI, pressione `Esc` no boot, escolha o pendrive e
@@ -476,6 +479,6 @@ AdvOS/
 ├── sessao/                advos-session, advos-painel, advos-abrir, sway.conf
 ├── nix/                   base, hardware-vilboz, instalado, live, pacote
 ├── tests/                 unidade.prw, serve.sh, e2e.sh
-├── vendor/                advplc (AdvPP v4.8.2) + advplc.rev
+├── vendor/                advplc (AdvPP v4.8.5) + advplc.rev
 └── docs/                  AdvOS.md, AdvOS.pdf, img/
 ```

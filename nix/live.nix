@@ -14,7 +14,7 @@ in
     ./base.nix
   ];
 
-  image.baseName = lib.mkForce "advos-0.1.0-x86_64";
+  image.baseName = lib.mkForce "advos-0.1.1-x86_64";
   isoImage = {
     volumeID = "ADVOS";
     appendToMenuLabel = " — AdvOS";

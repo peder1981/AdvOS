@@ -156,7 +156,7 @@ Formata bytes como "29,1 GB".
 @return character, texto
 /*/
 Static Function GiB(nBytes)
-Return StrTran(AllTrim(Str(nBytes / 1000000000, 10, 1)), ".", ",") + " GB"
+Return AllTrim(Transform(nBytes / 1000000000, "@E 999999.9")) + " GB"
 
 /*/{Protheus.doc} Bateria
 Resumo da bateria, ex.: "Bateria 87% (descarregando)". "" se não houver.

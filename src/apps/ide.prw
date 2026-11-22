@@ -57,13 +57,19 @@ Static Function Resultado(oEd, oSt, aOut)
 	Local oJ    := JsonObject():New()
 	Local nLin  := 1 as Numeric
 	Local nCol  := 1 as Numeric
+	Local cErr  := "" as Character
 
 	If Len(aOut) == 0
 		oSt:SetValue("Não consegui rodar o advplc (defina ADVPLC ou ponha no PATH)")
 		oSt:Set("type", "warning")
 		Return
 	EndIf
-	oJ:FromJson(aOut[1])
+	cErr := oJ:FromJson(aOut[1])
+	If !Empty(cErr) .Or. ValType(oJ["ok"]) != "L"
+		oSt:SetValue("Saída inesperada do advplc check: " + aOut[1])
+		oSt:Set("type", "warning")
+		Return
+	EndIf
 	If oJ["ok"]
 		oEd:ClearMarkers()
 		oSt:SetValue("Sem erros")

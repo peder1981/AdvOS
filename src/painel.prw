@@ -144,7 +144,7 @@ Static Function Estado(oRede, oBat, oMem, oHora)
 	EndIf
 	If nTot > 0
 		oMem:SetValue(Round((nTot - nLivr) * 100 / nTot, 0))
-		oMem:Set("text", AllTrim(Str((nTot - nLivr) / 1048576, 5, 1)) + " de " + AllTrim(Str(nTot / 1048576, 5, 1)) + " GB")
+		oMem:Set("text", AllTrim(Transform((nTot - nLivr) / 1048576, "@E 999.9")) + " de " + AllTrim(Transform(nTot / 1048576, "@E 999.9")) + " GB")
 	EndIf
 	oHora:SetValue(DToC(Date()) + "  " + Left(Time(), 5))
 Return
