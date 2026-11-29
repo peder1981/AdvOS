@@ -60,7 +60,7 @@ User Function Main()
 	oLmp:Set("kind", "tertiary")
 	oFal:OnClick({|| Falar(oApp, oTab, oMsg, oSt, oEnv, aJar)})
 	oEnv:OnClick({|| Enviar(oApp, oTab, oMsg, oSt, oEnv, aJar)})
-	oLmp:OnClick({|| Limpa(oTab, oMsg, aJar)})
+	oLmp:OnClick({|| Limpa(oApp, oTab, oMsg, aJar)})
 	// aJar: [1]=aMsgs {role,content}, [2]=config, [3]=request em andamento,
 	// [4]=gravando áudio, [5]={timer da contagem}, [6]=TTS em andamento,
 	// [7]=segundos restantes da gravação
@@ -137,7 +137,7 @@ GET /health do llama-server via curl em segundo plano.
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
-@param nTent, numeric, 1=verificação inicial, 2=retentativa após subir
+@param nTent, numeric, tentativa de health (1=inicial, 2-4=retries)
 /*/
 Static Function VerSaude(oApp, oSt, aJar, nTent)
 	Local aConf := aJar[2] as Array
@@ -148,13 +148,18 @@ Return
 
 /*/{Protheus.doc} SaudeFim
 Resultado do health check: ok marca o status; falha na 1ª tentativa sobe
-o llama-server com systemd-run; na 2ª avisa para iniciar manualmente.
+o llama-server com systemd-run; nas tentativas 2-4 reagenda com espera
+crescente (15s, 30s) — a carga do modelo pode demorar; só na 5ª desiste.
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
+@param nTent, numeric, tentativa atual (1=inicial)
+@param nRc, numeric, exit code do curl
 /*/
 Static Function SaudeFim(oApp, oSt, aJar, nTent, nRc)
 	Local aConf := aJar[2] as Array
+	Local aT    := {0} as Array
+	Local nEsp  := 0  as Numeric
 
 	If nRc == 0
 		oSt:SetValue("Jarvis pronto — llama-server no ar")
@@ -170,28 +175,40 @@ Static Function SaudeFim(oApp, oSt, aJar, nTent, nRc)
 			{|n| ServidorSubiu(oApp, oSt, aJar, n)})
 		Return
 	EndIf
+	If nTent < 4
+		nEsp := 15
+		If nTent == 3
+			nEsp := 30
+		EndIf
+		oSt:SetValue("Tentando novamente em " + cValToChar(nEsp) + "s...")
+		oSt:Set("type", "warning")
+		aT[1] := oApp:SetTimer(nEsp * 1000, ;
+			{|| oApp:KillTimer(aT[1]), VerSaude(oApp, oSt, aJar, nTent + 1)})
+		Return
+	EndIf
 	oSt:SetValue("llama-server fora do ar — veja ~/.config/advos/jarvis.conf")
 	oSt:Set("type", "danger")
 	oApp:Notify("Inicie o llama-server manualmente", "error")
 Return
 
 /*/{Protheus.doc} ServidorSubiu
-systemd-run aceitou a unit: agenda UMA retentativa de health (o servidor
-precisa de alguns segundos para carregar o modelo).
+systemd-run terminou: agenda a 1ª retentativa de health em 6s. Mesmo com
+rc != 0 (ex.: unit jarvis-llm já existia de execução anterior) agenda a
+retentativa — quem decide é o /health, não o systemd-run.
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
+@param nRc, numeric, exit code do systemd-run
 /*/
 Static Function ServidorSubiu(oApp, oSt, aJar, nRc)
 	Local aT := {0} as Array
 
 	If nRc != 0
-		oSt:SetValue("Não consegui iniciar o llama-server")
-		oSt:Set("type", "danger")
-		oApp:Notify("Inicie o llama-server manualmente", "error")
-		Return
+		oSt:SetValue("Não consegui iniciar — tentando conectar...")
+		oSt:Set("type", "warning")
+	Else
+		oSt:SetValue("Carregando o modelo...")
 	EndIf
-	oSt:SetValue("Carregando o modelo...")
 	aT[1] := oApp:SetTimer(6000, {|| oApp:KillTimer(aT[1]), VerSaude(oApp, oSt, aJar, 2)})
 Return
 
@@ -206,7 +223,9 @@ Static Function Enviar(oApp, oTab, oMsg, oSt, oBtn, aJar)
 	Local aOut   := {} as Array
 	Local aConf  := aJar[2] as Array
 
-	If aJar[3] .Or. Empty(cTexto)
+	// aJar[4]: não enviar enquanto grava — o áudio pode virar a próxima
+	// mensagem e dois requests dividiriam a flag aJar[3]
+	If aJar[3] .Or. aJar[4] .Or. Empty(cTexto)
 		Return
 	EndIf
 	aJar[3] := .T.
@@ -334,6 +353,12 @@ Static Function GravouFim(oApp, oTab, oMsg, oSt, oEnv, aJar)
 		aJar[5][1] := 0
 	EndIf
 	aJar[4] := .F.
+	// defensivo: com os guards de Falar/Enviar não deveria acontecer,
+	// mas um chat em voo não pode dividir aJar[3] com a transcrição
+	If aJar[3]
+		oApp:Notify("Áudio descartado — resposta a caminho", "warning")
+		Return
+	EndIf
 	If !File(cWav)
 		oSt:SetValue("Microfone indisponível — verifique a captura de áudio")
 		oSt:Set("type", "danger")
@@ -392,6 +417,12 @@ Static Function Fala(oApp, oSt, aJar, cTxt)
 
 	If Len(cTxt) > 1500
 		cTxt := SubStr(cTxt, 1, 1500)
+		// volta até fronteira de char: bytes UTF-8 >=128 no fim indicam
+		// sequência multibyte cortada (ou char acentuado inteiro — tanto
+		// faz, truncate já perdeu precisão)
+		While Len(cTxt) > 0 .And. Asc(SubStr(cTxt, Len(cTxt), 1)) >= 128
+			cTxt := SubStr(cTxt, 1, Len(cTxt) - 1)
+		EndDo
 	EndIf
 	If aJar[6]
 		Return
@@ -418,8 +449,11 @@ Static Function TtsFim(oApp, oSt, aJar, nRc)
 	If nRc == 0
 		oApp:Spawn("aplay", {"/tmp/jarvis_out.wav"}, {|c| .T.}, {|n| .T.})
 	EndIf
-	oSt:SetValue("Jarvis pronto")
-	oSt:Set("type", "success")
+	// não pisa no status de um chat ou gravação que começou durante o TTS
+	If !aJar[3] .And. !aJar[4]
+		oSt:SetValue("Jarvis pronto")
+		oSt:Set("type", "success")
+	EndIf
 Return
 
 /*/{Protheus.doc} VozOn
@@ -469,12 +503,18 @@ Static Function JsonTts(cTxt, cVoz)
 Return '{"input":"' + EscapeJson(cTxt) + '","voice":"' + cVoz + '"}'
 
 /*/{Protheus.doc} Limpa
-Zera a conversa (mantém o system prompt).
+Zera a conversa (mantém o system prompt). Recusa com aviso se houver
+request, gravação ou TTS em andamento — a resposta atrasada entraria
+no histórico recém-limpo.
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
 /*/
-Static Function Limpa(oTab, oMsg, aJar)
+Static Function Limpa(oApp, oTab, oMsg, aJar)
+	If aJar[3] .Or. aJar[4] .Or. aJar[6]
+		oApp:Notify("Aguarde a operação em andamento", "warning")
+		Return
+	EndIf
 	aJar[1] := {{"system", "Você é Jarvis, o assistente do AdvOS. Responda em português, de forma curta e direta."}}
 	Mostrar(oTab, aJar[1])
 	oMsg:SetValue("")
