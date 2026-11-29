@@ -350,10 +350,17 @@ llama-server -m /var/lib/james/lfm3-omni-2b.gguf --port 8080 -c 8192
 | `url` | derivada de `porta` | endpoint do chat completions |
 | `health` | derivada de `porta` | endpoint de health check |
 | `voz` | `sim` | `nao` desliga a fala (TTS) das respostas |
-| `voz_nome` | `female` | voz do TTS: `female` ou `male` |
+| `voz_nome` | `male` | voz do TTS: `male` ou `female` |
 | `mic_seg` | `6` | segundos de gravação do push-to-talk (1–60) |
 | `asr` | derivada de `porta` | endpoint de transcrição (`/v1/audio/transcriptions`) |
 | `tts` | derivada de `porta` | endpoint de síntese (`/tts`) |
+
+**Português e voz:** o system prompt define o James como mordomo digital que
+responde sempre em português brasileiro, com fala formal e cortês. O TTS envia
+`"lang":"pt"` e o ASR envia `language=pt`, e a voz padrão é `male` (a única voz
+masculina do LFM3-Omni — `GET /props` lista apenas `female` e `male`; os
+parâmetros `speed`/`loudness`/`pitch` não são suportados por este modelo e são
+rejeitados com HTTP 400).
 
 **Limitações da Fase 0:** a gravação é por duração fixa (sem hands-free nem
 push-to-talk com soltar-a-tecla), e o TTS usa as vozes `female`/`male` do

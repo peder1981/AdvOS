@@ -23,7 +23,7 @@ Configuração em ~/.config/advos/james.conf (chave=valor por linha):
   url=http://127.0.0.1:8080/v1/chat/completions  (opcional; derivada de porta)
   health=http://127.0.0.1:8080/health            (opcional; derivada de porta)
   voz=sim                                   (nao/off/false desliga a fala)
-  voz_nome=female                           (female|male)
+  voz_nome=male                             (male|female)
   mic_seg=6                                 (segundos de gravação, 1-60)
   asr=http://127.0.0.1:8080/v1/audio/transcriptions  (opcional)
   tts=http://127.0.0.1:8080/tts                  (opcional)
@@ -64,7 +64,7 @@ User Function Main()
 	// aJar: [1]=aMsgs {role,content}, [2]=config, [3]=request em andamento,
 	// [4]=gravando áudio, [5]={timer da contagem}, [6]=TTS em andamento,
 	// [7]=segundos restantes da gravação
-	aAdd(aJar[1], {"system", "Você é James, o assistente do AdvOS. Responda em português, de forma curta e direta."})
+	aAdd(aJar[1], {"system", "Você é James, o mordomo digital do AdvOS. Responda sempre em português brasileiro, com fala formal, calma e cortês, como um mordomo."})
 	aTim[1] := oApp:SetTimer(300, {|| oApp:KillTimer(aTim[1]), VerSaude(oApp, oSt, aJar, 1)})
 	oApp:Activate()
 Return
@@ -78,7 +78,7 @@ Lê ~/.config/advos/james.conf (chave=valor por linha) sobre os defaults.
         urlAsr, urlTts}
 /*/
 Static Function Configura()
-	Local aConf := {"/var/lib/james/lfm3-omni-2b.gguf", "8080", "", "", "sim", "female", "6", "", ""} as Array
+	Local aConf := {"/var/lib/james/lfm3-omni-2b.gguf", "8080", "", "", "sim", "male", "6", "", ""} as Array
 	Local cArq  := GetEnv("HOME") + "/.config/advos/james.conf" as Character
 	Local aLin  := {} as Array
 	Local nI    := 0 as Numeric
@@ -369,7 +369,7 @@ Static Function GravouFim(oApp, oTab, oMsg, oSt, oEnv, aJar)
 	oSt:SetValue("Transcrevendo...")
 	oSt:Set("type", "info")
 	oApp:Spawn("curl", {"-s", "-m", "120", "-X", "POST", ;
-		"-F", "file=@" + cWav, "-F", "model=x", aConf[8]}, ;
+		"-F", "file=@" + cWav, "-F", "model=x", "-F", "language=pt", aConf[8]}, ;
 		{|c| aAdd(aOut, c)}, {|n| TranscreveFim(oApp, oTab, oMsg, oSt, oEnv, aJar, n, aOut)})
 Return
 
@@ -479,7 +479,7 @@ Normaliza voz_nome para female|male (o servidor só aceita essas duas;
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
-@return character, "female" ou "male"
+@return character, "male" ou "female"
 /*/
 Static Function VozNome(aConf)
 	Local cV := Lower(AllTrim(cValToChar(aConf[6]))) as Character
@@ -490,17 +490,17 @@ Static Function VozNome(aConf)
 	If At("male", cV) > 0 .Or. At("masc", cV) > 0
 		Return "male"
 	EndIf
-Return "female"
+Return "male"
 
 /*/{Protheus.doc} JsonTts
-Monta o corpo do POST /tts: {"input":"...","voice":"...""}.
+Monta o corpo do POST /tts: {"input":"...","voice":"...","lang":"pt"}.
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
 @return character, JSON do request
 /*/
 Static Function JsonTts(cTxt, cVoz)
-Return '{"input":"' + EscapeJson(cTxt) + '","voice":"' + cVoz + '""}'
+Return '{"input":"' + EscapeJson(cTxt) + '","voice":"' + cVoz + '","lang":"pt"}'
 
 /*/{Protheus.doc} Limpa
 Zera a conversa (mantém o system prompt). Recusa com aviso se houver
@@ -515,7 +515,7 @@ Static Function Limpa(oApp, oTab, oMsg, aJar)
 		oApp:Notify("Aguarde a operação em andamento", "warning")
 		Return
 	EndIf
-	aJar[1] := {{"system", "Você é James, o assistente do AdvOS. Responda em português, de forma curta e direta."}}
+	aJar[1] := {{"system", "Você é James, o mordomo digital do AdvOS. Responda sempre em português brasileiro, com fala formal, calma e cortês, como um mordomo."}}
 	Mostrar(oTab, aJar[1])
 	oMsg:SetValue("")
 Return
