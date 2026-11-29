@@ -223,8 +223,8 @@ O painel é um `PoApp` com `PoMenu` lateral e sete páginas. Ele roda como o usu
   - bateria, pelo sysfs `/sys/class/power_supply/BAT*`;
   - memória em uso, por `/proc/meminfo` (`MemTotal - MemAvailable`);
   - data e hora.
-- **Aplicativos:** Instalar o AdvOS (só no live), Navegador, Mini IDE X-Polio, Monitor do sistema
-  e Terminal. Os apps X-Polio abrem em outra janela com `swaymsg exec advos-abrir <url>`, sem
+- **Aplicativos:** Instalar o AdvOS (só no live), Navegador, Mini IDE X-Polio, Monitor do sistema,
+  Jarvis e Terminal. Os apps X-Polio abrem em outra janela com `swaymsg exec advos-abrir <url>`, sem
   bloquear o painel.
 - **Ajustes rápidos:** botões `tertiary` com `SetCols(2)` que levam às páginas do painel. A
   função `Atalho()` existe para que cada bloco capture a sua página, e não a variável do laço.
@@ -307,6 +307,43 @@ A cada 2 s, o monitor atualiza:
 - `PoGauge`: memória em uso;
 - `PoProgress`: carga da bateria;
 - `PoChart` de linha: load average de 1 minuto, com até 60 pontos.
+
+### 5.3 Jarvis (`jarvis.prw`)
+
+Chat de texto com um modelo local servido por um `llama-server` com API
+OpenAI-compatible. O app conversa multi-turno: guarda o histórico em memória
+(system prompt + últimos 20 turnos), envia `POST /v1/chat/completions` via
+`curl` em `PoApp:Spawn` (assíncrono, não trava a janela) e mostra a resposta
+num `PoTable`.
+
+**Pré-requisitos:**
+
+- um `llama-server` compilado a partir do upstream `llama.cpp` (b11960 ou
+  mais novo);
+- o GGUF `LiquidAI/LFM3-Omni-2B-GGUF` (Q4_K_M) em `/var/lib/jarvis/`, ou o
+  caminho apontado na configuração.
+
+**Como iniciar:** ao abrir o app, o health check (`GET /health`) tenta subir o
+servidor sozinho com `systemd-run --user --unit=jarvis-llm llama-server -m
+<modelo> --port 8080 -c 8192 --reasoning off` e retenta uma vez. Se falhar, o
+status avisa e o servidor pode ser iniciado manualmente:
+
+```sh
+llama-server -m /var/lib/jarvis/lfm3-omni-2b.gguf --port 8080 -c 8192
+```
+
+**Configuração** em `~/.config/advos/jarvis.conf` (uma `chave=valor` por linha):
+
+| Chave | Default | Significado |
+|-------|---------|-------------|
+| `modelo` | `/var/lib/jarvis/lfm3-omni-2b.gguf` | caminho do GGUF |
+| `porta` | `8080` | porta do llama-server |
+| `url` | derivada de `porta` | endpoint do chat completions |
+| `health` | derivada de `porta` | endpoint de health check |
+
+**Limitações da Fase 0:** só texto por enquanto. A entrada e saída de voz
+dependem dos endpoints de áudio do `llama-server` e ficam para uma fase
+posterior.
 
 ## 6. Rotinas comuns (`src/comum.prw`)
 
@@ -452,7 +489,7 @@ siga o assistente.
 - boot UEFI;
 - criação do usuário no primeiro boot;
 - painel com 7 páginas;
-- Mini IDE e Monitor.
+- Mini IDE, Monitor e Jarvis.
 
 **A validar no aparelho real (Lenovo 100e Gen 3):**
 
@@ -475,7 +512,8 @@ AdvOS/
 │   ├── instalador.prw     assistente de instalação
 │   └── apps/
 │       ├── ide.prw        Mini IDE X-Polio
-│       └── monitor.prw    Monitor do sistema
+│       ├── monitor.prw    Monitor do sistema
+│       └── jarvis.prw     Jarvis (chat com llama-server local)
 ├── sessao/                advos-session, advos-painel, advos-abrir, sway.conf
 ├── nix/                   base, hardware-vilboz, instalado, live, pacote
 ├── tests/                 unidade.prw, serve.sh, e2e.sh

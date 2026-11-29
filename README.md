@@ -19,8 +19,8 @@ As abas no topo são janelas do sway: "Instalar o AdvOS" e "AdvOS".</sub>
 
 ## Destaques
 
-- **Interface 100% X-Polio.** O painel, o instalador, a Mini IDE e o Monitor somam cerca de
-  1.500 linhas de X-Polio. Não há uma linha de JavaScript escrita à mão no AdvOS.
+- **Interface 100% X-Polio.** O painel, o instalador, a Mini IDE, o Monitor e o Jarvis somam
+  cerca de 1.800 linhas de X-Polio. Não há uma linha de JavaScript escrita à mão no AdvOS.
 - **Instalação offline em 5 passos.** O sistema de destino já vem pronto dentro da ISO.
   O instalador só particiona, formata e copia: não compila nada e não precisa de rede.
 - **Nada é apagado antes da confirmação final.** O pendrive de onde o live iniciou nunca
@@ -36,7 +36,7 @@ As abas no topo são janelas do sway: "Instalar o AdvOS" e "AdvOS".</sub>
 
 ```
 greetd (login) ─► sway (janelas em abas) ─► Chromium --app ─► advplc serve painel.prw      :8686  (usuário)
-                                                       ├─► advplc serve --apps src/apps   :8688  (Mini IDE, Monitor)
+                                                       ├─► advplc serve --apps src/apps   :8688  (Mini IDE, Monitor, Jarvis)
                                                        └─► advplc serve instalador.prw    :8687  (root, só no live)
 ```
 
@@ -195,6 +195,7 @@ particiona, formata e instala o sistema num disco virtual de 24 GB e devolve
 | `src/comum.prw` | Rotinas comuns: execução sem shell, parsing do `lsblk`/`nmcli`, validações |
 | `src/apps/ide.prw` | Mini IDE X-Polio (editor + terminal) |
 | `src/apps/monitor.prw` | Monitor do sistema |
+| `src/apps/jarvis.prw` | Jarvis: chat de texto com llama-server local (LFM3) |
 | `sessao/` | Scripts de sessão e `sway.conf` |
 | `nix/hardware-vilboz.nix` | Tudo o que é específico do Chromebook |
 | `nix/base.nix` | Comum ao live e ao sistema instalado |
