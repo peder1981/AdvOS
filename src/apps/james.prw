@@ -1,5 +1,5 @@
-/*/{Protheus.doc} jarvis.prw
-Chat de texto com o Jarvis (app de `advplc serve --apps`): conversa
+/*/{Protheus.doc} james.prw
+Chat de texto com o James (app de `advplc serve --apps`): conversa
 multi-turno contra um llama-server OpenAI-compatible.
 HTTP via PoApp:Spawn + curl (assíncrono, não trava a janela — mesmo
 padrão do painel.prw com nmcli); a resposta JSON é lida com
@@ -10,15 +10,15 @@ Voz (push-to-talk): o botão "Falar" grava mic_seg segundos com
 `arecord -d` (16kHz mono WAV — duração fixa porque a imagem AdvOS não
 tem procps/pkill para parar o processo), envia ao
 /v1/audio/transcriptions e injeta a transcrição como mensagem do
-usuário. Se voz=sim, cada resposta do Jarvis vira áudio via POST /tts
-e é tocada com `aplay` (/tmp/jarvis_out.wav).
+usuário. Se voz=sim, cada resposta do James vira áudio via POST /tts
+e é tocada com `aplay` (/tmp/james_out.wav).
 
 Histórico em PoTable (o advplc empacotado, v4.8.5, ainda não tem
 PoRichText — onda 3a.3 chegou na v4.9.0). Mensagens são texto puro,
 sem HTML.
 
-Configuração em ~/.config/advos/jarvis.conf (chave=valor por linha):
-  modelo=/var/lib/jarvis/lfm3-omni-2b.gguf   (default)
+Configuração em ~/.config/advos/james.conf (chave=valor por linha):
+  modelo=/var/lib/james/lfm3-omni-2b.gguf   (default)
   porta=8080                                (default)
   url=http://127.0.0.1:8080/v1/chat/completions  (opcional; derivada de porta)
   health=http://127.0.0.1:8080/health            (opcional; derivada de porta)
@@ -43,8 +43,8 @@ modelo para logo após o Activate.
 @since 29/11/2026
 /*/
 User Function Main()
-	Local oApp := PoApp():New("Jarvis")
-	Local oPg  := PoPage():New(oApp, "Jarvis")
+	Local oApp := PoApp():New("James")
+	Local oPg  := PoPage():New(oApp, "James")
 	Local oTab := PoTable():New(oPg)
 	Local oMsg := PoTextarea():New(oPg, "Mensagem", "")
 	Local oSt  := PoTag():New(oPg, "Verificando o modelo...", "info")
@@ -64,13 +64,13 @@ User Function Main()
 	// aJar: [1]=aMsgs {role,content}, [2]=config, [3]=request em andamento,
 	// [4]=gravando áudio, [5]={timer da contagem}, [6]=TTS em andamento,
 	// [7]=segundos restantes da gravação
-	aAdd(aJar[1], {"system", "Você é Jarvis, o assistente do AdvOS. Responda em português, de forma curta e direta."})
+	aAdd(aJar[1], {"system", "Você é James, o assistente do AdvOS. Responda em português, de forma curta e direta."})
 	aTim[1] := oApp:SetTimer(300, {|| oApp:KillTimer(aTim[1]), VerSaude(oApp, oSt, aJar, 1)})
 	oApp:Activate()
 Return
 
 /*/{Protheus.doc} Configura
-Lê ~/.config/advos/jarvis.conf (chave=valor por linha) sobre os defaults.
+Lê ~/.config/advos/james.conf (chave=valor por linha) sobre os defaults.
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
@@ -78,8 +78,8 @@ Lê ~/.config/advos/jarvis.conf (chave=valor por linha) sobre os defaults.
         urlAsr, urlTts}
 /*/
 Static Function Configura()
-	Local aConf := {"/var/lib/jarvis/lfm3-omni-2b.gguf", "8080", "", "", "sim", "female", "6", "", ""} as Array
-	Local cArq  := GetEnv("HOME") + "/.config/advos/jarvis.conf" as Character
+	Local aConf := {"/var/lib/james/lfm3-omni-2b.gguf", "8080", "", "", "sim", "female", "6", "", ""} as Array
+	Local cArq  := GetEnv("HOME") + "/.config/advos/james.conf" as Character
 	Local aLin  := {} as Array
 	Local nI    := 0 as Numeric
 	Local cL    := "" as Character
@@ -162,14 +162,14 @@ Static Function SaudeFim(oApp, oSt, aJar, nTent, nRc)
 	Local nEsp  := 0  as Numeric
 
 	If nRc == 0
-		oSt:SetValue("Jarvis pronto — llama-server no ar")
+		oSt:SetValue("James pronto — llama-server no ar")
 		oSt:Set("type", "success")
 		Return
 	EndIf
 	If nTent == 1
 		oSt:SetValue("Subindo o llama-server...")
 		oSt:Set("type", "warning")
-		oApp:Spawn("systemd-run", {"--user", "--unit=jarvis-llm", "--collect", ;
+		oApp:Spawn("systemd-run", {"--user", "--unit=james-llm", "--collect", ;
 			"llama-server", "-m", aConf[1], "--port", aConf[2], ;
 			"-c", "8192", "--reasoning", "off"}, {|c| .T.}, ;
 			{|n| ServidorSubiu(oApp, oSt, aJar, n)})
@@ -186,14 +186,14 @@ Static Function SaudeFim(oApp, oSt, aJar, nTent, nRc)
 			{|| oApp:KillTimer(aT[1]), VerSaude(oApp, oSt, aJar, nTent + 1)})
 		Return
 	EndIf
-	oSt:SetValue("llama-server fora do ar — veja ~/.config/advos/jarvis.conf")
+	oSt:SetValue("llama-server fora do ar — veja ~/.config/advos/james.conf")
 	oSt:Set("type", "danger")
 	oApp:Notify("Inicie o llama-server manualmente", "error")
 Return
 
 /*/{Protheus.doc} ServidorSubiu
 systemd-run terminou: agenda a 1ª retentativa de health em 6s. Mesmo com
-rc != 0 (ex.: unit jarvis-llm já existia de execução anterior) agenda a
+rc != 0 (ex.: unit james-llm já existia de execução anterior) agenda a
 retentativa — quem decide é o /health, não o systemd-run.
 @type function
 @author Peder Munksgaard
@@ -232,7 +232,7 @@ Static Function Enviar(oApp, oTab, oMsg, oSt, oBtn, aJar)
 	oMsg:SetValue("")
 	aAdd(aJar[1], {"user", cTexto})
 	Mostrar(oTab, aJar[1])
-	oSt:SetValue("Jarvis está pensando...")
+	oSt:SetValue("James está pensando...")
 	oSt:Set("type", "info")
 	oBtn:SetDisabled(.T.)
 	AparaHistorico(aJar[1])
@@ -264,7 +264,7 @@ Static Function Responde(oApp, oTab, oSt, oBtn, aJar, nRc, aOut)
 		oSt:SetValue("llama-server fora do ar ou resposta inválida")
 		oSt:Set("type", "danger")
 	Else
-		oSt:SetValue("Jarvis pronto")
+		oSt:SetValue("James pronto")
 		oSt:Set("type", "success")
 	EndIf
 	aAdd(aJar[1], {"assistant", cResp})
@@ -276,7 +276,7 @@ Return
 
 /*/{Protheus.doc} Falar
 Botão "Falar": grava mic_seg segundos de áudio 16kHz mono em
-/tmp/jarvis_in.wav via arecord -d (duração fixa — sem pkill, que não
+/tmp/james_in.wav via arecord -d (duração fixa — sem pkill, que não
 existe na imagem AdvOS) e mostra a contagem regressiva no status.
 No fim da gravação, GravouFim dispara a transcrição.
 @type function
@@ -300,13 +300,13 @@ Static Function Falar(oApp, oTab, oMsg, oSt, oEnv, aJar)
 		oApp:Notify("Aguarde a resposta anterior", "warning")
 		Return
 	EndIf
-	FErase("/tmp/jarvis_in.wav")
+	FErase("/tmp/james_in.wav")
 	aJar[4] := .T.
 	aJar[7] := nSeg
 	oSt:SetValue("Ouvindo... fale agora")
 	oSt:Set("type", "warning")
 	oApp:Spawn("arecord", {"-f", "S16_LE", "-r", "16000", "-c", "1", ;
-		"-d", cValToChar(nSeg), "/tmp/jarvis_in.wav"}, ;
+		"-d", cValToChar(nSeg), "/tmp/james_in.wav"}, ;
 		{|c| .T.}, {|n| GravouFim(oApp, oTab, oMsg, oSt, oEnv, aJar)})
 	aJar[5][1] := oApp:SetTimer(1000, {|| ContaOuvindo(oApp, oSt, aJar)})
 Return
@@ -346,7 +346,7 @@ só a existência do arquivo (arecord sai com erro se não houver mic).
 Static Function GravouFim(oApp, oTab, oMsg, oSt, oEnv, aJar)
 	Local aConf := aJar[2] as Array
 	Local aOut  := {} as Array
-	Local cWav  := "/tmp/jarvis_in.wav" as Character
+	Local cWav  := "/tmp/james_in.wav" as Character
 
 	If aJar[5][1] != 0
 		oApp:KillTimer(aJar[5][1])
@@ -403,8 +403,8 @@ Static Function TranscreveFim(oApp, oTab, oMsg, oSt, oEnv, aJar, nRc, aOut)
 Return
 
 /*/{Protheus.doc} Fala
-Dispara o POST /tts com a resposta do Jarvis e, no fim do curl,
-toca /tmp/jarvis_out.wav com aplay. Silencioso em erro — voz é
+Dispara o POST /tts com a resposta do James e, no fim do curl,
+toca /tmp/james_out.wav com aplay. Silencioso em erro — voz é
 comodidade, nunca deve quebrar o chat.
 @type function
 @author Peder Munksgaard
@@ -428,12 +428,12 @@ Static Function Fala(oApp, oSt, aJar, cTxt)
 		Return
 	EndIf
 	aJar[6] := .T.
-	FErase("/tmp/jarvis_out.wav")
-	oSt:SetValue("Jarvis está falando...")
+	FErase("/tmp/james_out.wav")
+	oSt:SetValue("James está falando...")
 	oSt:Set("type", "info")
 	oApp:Spawn("curl", {"-sf", "-m", "180", "-X", "POST", ;
 		"-H", "Content-Type: application/json", "-d", JsonTts(cTxt, cVoz), ;
-		"-o", "/tmp/jarvis_out.wav", aConf[9]}, ;
+		"-o", "/tmp/james_out.wav", aConf[9]}, ;
 		{|c| aAdd(aOut, c)}, {|n| TtsFim(oApp, oSt, aJar, n)})
 Return
 
@@ -447,11 +447,11 @@ restaura o status (a resposta já está no histórico).
 Static Function TtsFim(oApp, oSt, aJar, nRc)
 	aJar[6] := .F.
 	If nRc == 0
-		oApp:Spawn("aplay", {"/tmp/jarvis_out.wav"}, {|c| .T.}, {|n| .T.})
+		oApp:Spawn("aplay", {"/tmp/james_out.wav"}, {|c| .T.}, {|n| .T.})
 	EndIf
 	// não pisa no status de um chat ou gravação que começou durante o TTS
 	If !aJar[3] .And. !aJar[4]
-		oSt:SetValue("Jarvis pronto")
+		oSt:SetValue("James pronto")
 		oSt:Set("type", "success")
 	EndIf
 Return
@@ -493,14 +493,14 @@ Static Function VozNome(aConf)
 Return "female"
 
 /*/{Protheus.doc} JsonTts
-Monta o corpo do POST /tts: {"input":"...","voice":"..."}.
+Monta o corpo do POST /tts: {"input":"...","voice":"...""}.
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
 @return character, JSON do request
 /*/
 Static Function JsonTts(cTxt, cVoz)
-Return '{"input":"' + EscapeJson(cTxt) + '","voice":"' + cVoz + '"}'
+Return '{"input":"' + EscapeJson(cTxt) + '","voice":"' + cVoz + '""}'
 
 /*/{Protheus.doc} Limpa
 Zera a conversa (mantém o system prompt). Recusa com aviso se houver
@@ -515,14 +515,14 @@ Static Function Limpa(oApp, oTab, oMsg, aJar)
 		oApp:Notify("Aguarde a operação em andamento", "warning")
 		Return
 	EndIf
-	aJar[1] := {{"system", "Você é Jarvis, o assistente do AdvOS. Responda em português, de forma curta e direta."}}
+	aJar[1] := {{"system", "Você é James, o assistente do AdvOS. Responda em português, de forma curta e direta."}}
 	Mostrar(oTab, aJar[1])
 	oMsg:SetValue("")
 Return
 
 /*/{Protheus.doc} Mostrar
 Reconstrói as linhas da tabela a partir de aMsgs (o system prompt não
-aparece; "user" vira "Você", "assistant" vira "Jarvis").
+aparece; "user" vira "Você", "assistant" vira "James").
 @type function
 @author Peder Munksgaard
 @since 29/11/2026
@@ -538,7 +538,7 @@ Static Function Mostrar(oTab, aMsgs)
 		If aMsg[1] == "user"
 			cQuem := "Você"
 		Else
-			cQuem := "Jarvis"
+			cQuem := "James"
 		EndIf
 		aAdd(aLin, {cQuem, aMsg[2]})
 	Next nI

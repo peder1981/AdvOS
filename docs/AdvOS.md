@@ -224,7 +224,7 @@ O painel é um `PoApp` com `PoMenu` lateral e sete páginas. Ele roda como o usu
   - memória em uso, por `/proc/meminfo` (`MemTotal - MemAvailable`);
   - data e hora.
 - **Aplicativos:** Instalar o AdvOS (só no live), Navegador, Mini IDE X-Polio, Monitor do sistema,
-  Jarvis e Terminal. Os apps X-Polio abrem em outra janela com `swaymsg exec advos-abrir <url>`, sem
+  James e Terminal. Os apps X-Polio abrem em outra janela com `swaymsg exec advos-abrir <url>`, sem
   bloquear o painel.
 - **Ajustes rápidos:** botões `tertiary` com `SetCols(2)` que levam às páginas do painel. A
   função `Atalho()` existe para que cada bloco capture a sua página, e não a variável do laço.
@@ -308,7 +308,7 @@ A cada 2 s, o monitor atualiza:
 - `PoProgress`: carga da bateria;
 - `PoChart` de linha: load average de 1 minuto, com até 60 pontos.
 
-### 5.3 Jarvis (`jarvis.prw`)
+### 5.3 James (`james.prw`)
 
 Chat com um modelo local servido por um `llama-server` com API
 OpenAI-compatible. O app conversa multi-turno: guarda o histórico em memória
@@ -317,35 +317,35 @@ OpenAI-compatible. O app conversa multi-turno: guarda o histórico em memória
 num `PoTable`.
 
 **Voz (push-to-talk):** o botão "Falar" grava `mic_seg` segundos de áudio
-16 kHz mono com `arecord -d` em `/tmp/jarvis_in.wav` (duração fixa porque a
+16 kHz mono com `arecord -d` em `/tmp/james_in.wav` (duração fixa porque a
 imagem não tem `pkill` para parar o processo; a contagem regressiva aparece
 no status), envia ao `POST /v1/audio/transcriptions` (multipart) e injeta a
 transcrição como se o usuário tivesse digitado. Com `voz=sim`, cada resposta
-do Jarvis é sintetizada via `POST /tts` (`{"input","voice"}` → WAV 24 kHz) e
-tocada com `aplay` em `/tmp/jarvis_out.wav`; falhas de voz não quebram o
+do James é sintetizada via `POST /tts` (`{"input","voice"}` → WAV 24 kHz) e
+tocada com `aplay` em `/tmp/james_out.wav`; falhas de voz não quebram o
 chat.
 
 **Pré-requisitos:**
 
 - um `llama-server` compilado a partir do upstream `llama.cpp` (b11960 ou
   mais novo);
-- o GGUF `LiquidAI/LFM3-Omni-2B-GGUF` (Q4_K_M) em `/var/lib/jarvis/`, ou o
+- o GGUF `LiquidAI/LFM3-Omni-2B-GGUF` (Q4_K_M) em `/var/lib/james/`, ou o
   caminho apontado na configuração.
 
 **Como iniciar:** ao abrir o app, o health check (`GET /health`) tenta subir o
-servidor sozinho com `systemd-run --user --unit=jarvis-llm llama-server -m
+servidor sozinho com `systemd-run --user --unit=james-llm llama-server -m
 <modelo> --port 8080 -c 8192 --reasoning off` e retenta uma vez. Se falhar, o
 status avisa e o servidor pode ser iniciado manualmente:
 
 ```sh
-llama-server -m /var/lib/jarvis/lfm3-omni-2b.gguf --port 8080 -c 8192
+llama-server -m /var/lib/james/lfm3-omni-2b.gguf --port 8080 -c 8192
 ```
 
-**Configuração** em `~/.config/advos/jarvis.conf` (uma `chave=valor` por linha):
+**Configuração** em `~/.config/advos/james.conf` (uma `chave=valor` por linha):
 
 | Chave | Default | Significado |
 |-------|---------|-------------|
-| `modelo` | `/var/lib/jarvis/lfm3-omni-2b.gguf` | caminho do GGUF |
+| `modelo` | `/var/lib/james/lfm3-omni-2b.gguf` | caminho do GGUF |
 | `porta` | `8080` | porta do llama-server |
 | `url` | derivada de `porta` | endpoint do chat completions |
 | `health` | derivada de `porta` | endpoint de health check |
@@ -503,7 +503,7 @@ siga o assistente.
 - boot UEFI;
 - criação do usuário no primeiro boot;
 - painel com 7 páginas;
-- Mini IDE, Monitor e Jarvis.
+- Mini IDE, Monitor e James.
 
 **A validar no aparelho real (Lenovo 100e Gen 3):**
 
@@ -527,7 +527,7 @@ AdvOS/
 │   └── apps/
 │       ├── ide.prw        Mini IDE X-Polio
 │       ├── monitor.prw    Monitor do sistema
-│       └── jarvis.prw     Jarvis (chat com llama-server local)
+│       └── james.prw      James (chat com llama-server local)
 ├── sessao/                advos-session, advos-painel, advos-abrir, sway.conf
 ├── nix/                   base, hardware-vilboz, instalado, live, pacote
 ├── tests/                 unidade.prw, serve.sh, e2e.sh
