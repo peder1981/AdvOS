@@ -32,7 +32,7 @@ echo "ok painel monta mesmo com bluetoothctl travado"
 ADVPP_APPS_DIR=$PWD/src/apps vendor/advplc serve --apps src/apps --port 18703 >/dev/null 2>&1 &
 pid=$!
 for _ in $(seq 50); do curl -sf -o /dev/null http://localhost:18703/app/ide && break; sleep 0.1; done
-for a in ide monitor jarvis; do
+for a in ide monitor james; do
   ev=$(timeout 5 curl -sN "http://localhost:18703/events?s=t$a&app=$a" | grep -m1 -o '"op":"mount"' || true)
   [ -n "$ev" ] || { kill $pid; echo "FALHOU app $a"; exit 1; }
   echo "ok app $a -> mount"
