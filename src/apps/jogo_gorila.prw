@@ -25,7 +25,7 @@ User Function Main()
 	Local aJ    := NovoJogo() as Array
 	Randomize()
 	oPg:OnKeyDown({|oSelf, cTecla| Tecla(oApp, oHtml, aJ, cTecla)})
-	oApp:SetTimer(50, {|| Tick(oApp, oHtml, aJ)})
+	oApp:SetTimer(100, {|| Tick(oApp, oHtml, aJ)})
 	Desenha(oHtml, aJ)
 	oApp:Activate()
 Return
@@ -158,13 +158,22 @@ Static Function Lanca(aJ)
 	aJ[18] := "BANANA NO AR!"
 Return
 
-/*/{Protheus.doc} Tick - loop do jogo (timer 50 ms): so age no voo
+/*/{Protheus.doc} Tick - loop do jogo (timer 100 ms): SetTimer tem
+minimo de 100 ms, entao cada tick roda dois passos de fisica de 50 ms
+e so age no voo
 /*/
 Static Function Tick(oApp, oHtml, aJ)
+	Local nI := 0 as Numeric, lVoo := .T. as Logical
 	If aJ[1] != 2 .or. aJ[2]
 		Return
 	EndIf
-	If !PassoFis(aJ[16], aJ[17], aJ[13], aJ[14], aJ[15])
+	For nI := 1 To 2
+		lVoo := PassoFis(aJ[16], aJ[17], aJ[13], aJ[14], aJ[15])
+		If !lVoo
+			Exit
+		EndIf
+	EndDo
+	If !lVoo
 		FimDoLance(aJ)
 	EndIf
 	DanoNoVoo(aJ)

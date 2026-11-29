@@ -224,7 +224,7 @@ O painel é um `PoApp` com `PoMenu` lateral e sete páginas. Ele roda como o usu
   - memória em uso, por `/proc/meminfo` (`MemTotal - MemAvailable`);
   - data e hora.
 - **Aplicativos:** Instalar o AdvOS (só no live), Navegador, Mini IDE X-Polio, Monitor do sistema,
-  James e Terminal. Os apps X-Polio abrem em outra janela com `swaymsg exec advos-abrir <url>`, sem
+  James, Jogos e Terminal. Os apps X-Polio abrem em outra janela com `swaymsg exec advos-abrir <url>`, sem
   bloquear o painel.
 - **Ajustes rápidos:** botões `tertiary` com `SetCols(2)` que levam às páginas do painel. A
   função `Atalho()` existe para que cada bloco capture a sua página, e não a variável do laço.
@@ -365,6 +365,29 @@ rejeitados com HTTP 400).
 **Limitações da Fase 0:** a gravação é por duração fixa (sem hands-free nem
 push-to-talk com soltar-a-tecla), e o TTS usa as vozes `female`/`male` do
 próprio `llama-server`.
+
+### 5.4 Jogos (`jogos.prw` e `jogo_*.prw`)
+
+Menu "Jogos" com cinco clássicos escritos em X-Polio puro, renderizados via
+`PoHtml` (`<pre>` monoespaçado) com boards ASCII/ANSI e input por
+`PoPage:OnKeyDown` (teclas normalizadas, sem modificadores). O loop é um
+`PoApp:SetTimer` — o mínimo aceito é **100 ms**, então jogos que precisam
+de passo menor rodam dois sub-passos por tick (ex.: `jogo_gorila`).
+
+| App | Rota | Descrição |
+|-----|------|-----------|
+| `jogos.prw` | `/app/jogos` | Menu com cards que abrem cada jogo numa janela (`advos-abrir`) |
+| `jogo_tetris.prw` | `/app/jogo_tetris` | Tetris clássico |
+| `jogo_bricks.prw` | `/app/jogo_bricks` | Breakout/Bricks |
+| `jogo_gorila.prw` | `/app/jogo_gorila` | Gorila de QBasic: 2 jogadores, física de projétil com vento |
+| `jogo_nibbles.prw` | `/app/jogo_nibbles` | Snake (Nibbles) |
+| `jogo_poker.prw` | `/app/jogo_poker` | Video Poker "Jacks or Better", 1–5 cartas, sem apostas em fichas |
+
+**Peculiaridades do advplc para jogos:** `aS` é token reservado (use `aJ`);
+atribuição esparsa `a[i]:=v` não estende array (use `aAdd`); não há evento
+de keyup — movimento contínuo usa janelas de tempo no keydown; o POST de
+tecla para `/ui` usa o campo `"value"`. As strings dos jogos são ASCII-only
+(os fontes são CP1252).
 
 ## 6. Rotinas comuns (`src/comum.prw`)
 
@@ -510,7 +533,7 @@ siga o assistente.
 - boot UEFI;
 - criação do usuário no primeiro boot;
 - painel com 7 páginas;
-- Mini IDE, Monitor e James.
+- Mini IDE, Monitor, James e Jogos.
 
 **A validar no aparelho real (Lenovo 100e Gen 3):**
 
@@ -534,10 +557,12 @@ AdvOS/
 │   └── apps/
 │       ├── ide.prw        Mini IDE X-Polio
 │       ├── monitor.prw    Monitor do sistema
-│       └── james.prw      James (chat com llama-server local)
+│       ├── james.prw      James (chat com llama-server local)
+│       ├── jogos.prw      menu dos jogos
+│       └── jogo_*.prw     tetris, bricks, gorila, nibbles, poker
 ├── sessao/                advos-session, advos-painel, advos-abrir, sway.conf
 ├── nix/                   base, hardware-vilboz, instalado, live, pacote
 ├── tests/                 unidade.prw, serve.sh, e2e.sh
-├── vendor/                advplc (AdvPP v4.8.5) + advplc.rev
+├── vendor/                advplc (AdvPP v4.12.1) + advplc.rev
 └── docs/                  AdvOS.md, AdvOS.pdf, img/
 ```
