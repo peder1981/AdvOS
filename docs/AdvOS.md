@@ -310,11 +310,20 @@ A cada 2 s, o monitor atualiza:
 
 ### 5.3 Jarvis (`jarvis.prw`)
 
-Chat de texto com um modelo local servido por um `llama-server` com API
+Chat com um modelo local servido por um `llama-server` com API
 OpenAI-compatible. O app conversa multi-turno: guarda o histórico em memória
 (system prompt + últimos 20 turnos), envia `POST /v1/chat/completions` via
 `curl` em `PoApp:Spawn` (assíncrono, não trava a janela) e mostra a resposta
 num `PoTable`.
+
+**Voz (push-to-talk):** o botão "Falar" grava `mic_seg` segundos de áudio
+16 kHz mono com `arecord -d` em `/tmp/jarvis_in.wav` (duração fixa porque a
+imagem não tem `pkill` para parar o processo; a contagem regressiva aparece
+no status), envia ao `POST /v1/audio/transcriptions` (multipart) e injeta a
+transcrição como se o usuário tivesse digitado. Com `voz=sim`, cada resposta
+do Jarvis é sintetizada via `POST /tts` (`{"input","voice"}` → WAV 24 kHz) e
+tocada com `aplay` em `/tmp/jarvis_out.wav`; falhas de voz não quebram o
+chat.
 
 **Pré-requisitos:**
 
@@ -340,10 +349,15 @@ llama-server -m /var/lib/jarvis/lfm3-omni-2b.gguf --port 8080 -c 8192
 | `porta` | `8080` | porta do llama-server |
 | `url` | derivada de `porta` | endpoint do chat completions |
 | `health` | derivada de `porta` | endpoint de health check |
+| `voz` | `sim` | `nao` desliga a fala (TTS) das respostas |
+| `voz_nome` | `female` | voz do TTS: `female` ou `male` |
+| `mic_seg` | `6` | segundos de gravação do push-to-talk (1–60) |
+| `asr` | derivada de `porta` | endpoint de transcrição (`/v1/audio/transcriptions`) |
+| `tts` | derivada de `porta` | endpoint de síntese (`/tts`) |
 
-**Limitações da Fase 0:** só texto por enquanto. A entrada e saída de voz
-dependem dos endpoints de áudio do `llama-server` e ficam para uma fase
-posterior.
+**Limitações da Fase 0:** a gravação é por duração fixa (sem hands-free nem
+push-to-talk com soltar-a-tecla), e o TTS usa as vozes `female`/`male` do
+próprio `llama-server`.
 
 ## 6. Rotinas comuns (`src/comum.prw`)
 
