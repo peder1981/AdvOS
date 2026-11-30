@@ -1,0 +1,35 @@
+#!/bin/sh
+# Backend do James no boot da sessão AdvOS (chamado por advos-painel).
+# Sobe llama-server (backend=llama, default) ou o shim asmllm_server.py
+# (backend=asm) via systemd-run --user — somente se os arquivos de modelo
+# existirem; sem modelo instalado sai em silencio.
+# Config: ~/.config/advos/james.conf (mesmas chaves lidas pelo james.prw).
+export PATH="$HOME/.local/bin:/run/wrappers/bin:/run/current-system/sw/bin:@path@:@out@/bin:$PATH"
+
+CONF="$HOME/.config/advos/james.conf"
+get() { [ -f "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | head -1 | sed 's/[[:space:]]*$//'; }
+
+backend=$(get backend); backend=${backend:-llama}
+porta=$(get porta); porta=${porta:-8080}
+modelo=$(get modelo); modelo=${modelo:-/var/lib/james/lfm3-omni-2b.gguf}
+
+if [ "$backend" = "asm" ]; then
+	bin=$(get asm_bin);  bin=${bin:-/var/lib/james/asm-llm-lfm3}
+	shim=$(get asm_shim); shim=${shim:-/var/lib/james/asmllm_server.py}
+	text=$(get asm_text);  text=${text:-/var/lib/james/text.asmbin}
+	audio=$(get asm_audio); audio=${audio:-/var/lib/james/audio.asmbin}
+	codec=$(get asm_codec); codec=${codec:-/var/lib/james/codec.asmbin}
+	[ -x "$bin" ] && [ -f "$shim" ] && [ -f "$text" ] || exit 0
+	command -v python3 >/dev/null 2>&1 || exit 0
+	systemd-run --user --unit=james-llm --collect \
+		python3 "$shim" --bin "$bin" \
+		--text-model "$text" --audio-model "$audio" --codec-model "$codec" \
+		--port "$porta" --threads 4 >/dev/null 2>&1 &
+else
+	llama=$(command -v llama-server || true)
+	[ -n "$llama" ] && [ -f "$modelo" ] || exit 0
+	systemd-run --user --unit=james-llm --collect \
+		"$llama" -m "$modelo" --port "$porta" -c 8192 --reasoning off \
+		>/dev/null 2>&1 &
+fi
+exit 0

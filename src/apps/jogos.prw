@@ -11,19 +11,36 @@ User Function Main()
 	Local oApp   := PoApp():New("Jogos")
 	Local oPg    := PoPage():New(oApp, "Jogos")
 	Local aJogos := Jogos() as Array
-	Local oW     := Nil
-	Local oB     := Nil
 	Local nI     := 0 as Numeric
 
 	For nI := 1 To Len(aJogos)
-		oW := PoWidget():New(oPg, aJogos[nI][1])
-		oW:SetCols(3)
-		PoInfo():New(oW, "", aJogos[nI][2])
-		oB := PoButton():New(oW, "Jogar", {|| Abre(aJogos[nI][3])})
-		oB:Set("icon", aJogos[nI][4])
-		oB:Set("kind", "primary")
+		Cartao(oPg, aJogos[nI][1], aJogos[nI][2], aJogos[nI][3], aJogos[nI][4])
 	Next nI
 	oApp:Activate()
+Return
+
+/*/{Protheus.doc} Cartao
+Cria o cartao de um jogo. O botao precisa de uma funcao propria por item:
+closure criada dentro do For capturaria o MESMO slot de nI (ultimo valor),
+e todos os jogos abririam com a URL errada.
+@type function
+@author Peder Munksgaard
+@since 30/11/2026
+@param oPg, object, pagina
+@param cTit, character, titulo do widget
+@param cDesc, character, descricao
+@param cUrl, character, URL do jogo
+@param cIcon, character, icone
+/*/
+Static Function Cartao(oPg, cTit, cDesc, cUrl, cIcon)
+	Local oW := PoWidget():New(oPg, cTit)
+	Local oB := Nil
+
+	oW:SetCols(3)
+	PoInfo():New(oW, "", cDesc)
+	oB := PoButton():New(oW, "Jogar", {|| Abre(cUrl)})
+	oB:Set("icon", cIcon)
+	oB:Set("kind", "primary")
 Return
 
 /*/{Protheus.doc} Jogos

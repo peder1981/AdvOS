@@ -30,7 +30,7 @@ stdenv.mkDerivation {
     install -Dm644 -t $out/share/advos/apps src/apps/*.prw
     install -Dm644 sessao/sway.conf $out/share/advos/sway.conf
 
-    for s in advos-session advos-painel advos-abrir; do
+    for s in advos-session advos-painel advos-abrir advos-james; do
       substitute sessao/$s $out/bin/$s \
         --subst-var out \
         --replace-fail @path@ ${lib.makeBinPath [ chromium curl sway coreutils procps ]}

@@ -332,10 +332,12 @@ chat.
 - o GGUF `LiquidAI/LFM3-Omni-2B-GGUF` (Q4_K_M) em `/var/lib/james/`, ou o
   caminho apontado na configuração.
 
-**Como iniciar:** ao abrir o app, o health check (`GET /health`) tenta subir o
-servidor sozinho com `systemd-run --user --unit=james-llm llama-server -m
-<modelo> --port 8080 -c 8192 --reasoning off` e retenta uma vez. Se falhar, o
-status avisa e o servidor pode ser iniciado manualmente:
+**Como iniciar:** o backend sobe sozinho em duas situações: (1) no boot da
+sessão, `advos-james` (chamado por `advos-painel`) lê `james.conf` e sobe o
+servidor via `systemd-run --user --unit=james-llm` — se os modelos estiverem
+instalados; (2) ao abrir o app, o health check (`GET /health`) tenta subir o
+servidor sozinho com `systemd-run` e retenta uma vez. Se falhar, o status
+avisa e o servidor pode ser iniciado manualmente:
 
 ```sh
 llama-server -m /var/lib/james/lfm3-omni-2b.gguf --port 8080 -c 8192

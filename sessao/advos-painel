@@ -19,4 +19,6 @@ if [ -e /etc/advos/live ]; then
   sleep 2
   espera http://localhost:8687/ && advos-abrir http://localhost:8687 &
 fi
+# James (LLM local): sobe o backend em background se os modelos existirem.
+advos-james &
 wait
