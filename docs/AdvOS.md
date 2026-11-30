@@ -369,9 +369,8 @@ llama-server -m /var/lib/james/lfm3-omni-2b.gguf --port 8080 -c 8192
 executando o binário asm one-shot por request — serializado por lock.
 Requer `python3` no sistema (presente em `nix/base.nix`). Cada inferência
 remapeia os `.asmbin` (~700 MB) — latência maior que o llama-server, mas
-zero dependência de llama.cpp. ASR e chat já verificados E2E; o TTS asm
-gera fala fluente porém com conteúdo ainda em validação (ver
-`08-lfm3-audio/README.md` no llm.asm).
+zero dependência de llama.cpp. Chat, ASR e TTS verificados E2E: o TTS
+verbaliza o texto de entrada (roundtrip TTS->ASR conferido).
 
 **Português e voz:** o system prompt define o James como mordomo digital que
 responde sempre em português brasileiro, com fala formal e cortês. O TTS envia
