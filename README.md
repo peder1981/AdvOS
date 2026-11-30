@@ -117,10 +117,11 @@ render em `PoHtml` e teclado via `OnKeyDown`:
 | Poker | `/app/jogo_poker` | 1-5 hold, D/Enter compra | mão de 4 espadas → hold → draw → flush pagou 6 créditos |
 
 Os testes foram feitos jogando de verdade no browser (teclas sintéticas +
-leitura do estado renderizado). Ressalvas honestas: no Nibbles a ingestão de
-comida não foi exercitada no teste automatizado (a cobra morre rápido demais
-para guiar às cegas) e no Gorila foi observada uma vez uma banana que ficou
-esticada num telhado sem encerrar o lance — vale um olho em partidas longas.
+leitura do estado renderizado), incluindo piloto automático que guiou a cobra
+do Nibbles até comer (score 15) e correção do Gorila: a banana podia ficar
+presa em prédio/parede sem encerrar o lance — agora ejeta, conta contatos de
+parede e tem watchdog de voo. Observação: o compilador `advplc` tem um bug de
+codegen com `For...EndDo` dentro de `If` (usar `Next` em vez de `EndDo`).
 
 ## Tela de login do sistema instalado
 
