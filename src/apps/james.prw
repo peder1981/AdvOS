@@ -27,6 +27,13 @@ Configuração em ~/.config/advos/james.conf (chave=valor por linha):
   mic_seg=6                                 (segundos de gravação, 1-60)
   asr=http://127.0.0.1:8080/v1/audio/transcriptions  (opcional)
   tts=http://127.0.0.1:8080/tts                  (opcional)
+  backend=llama|asm                 (default llama; asm = shim
+                                     asmllm_server.py sobre asm-llm-lfm3)
+  asm_text=/var/lib/james/text.asmbin      (backend=asm)
+  asm_audio=/var/lib/james/audio.asmbin    (backend=asm)
+  asm_codec=/var/lib/james/codec.asmbin    (backend=asm)
+  asm_bin=/var/lib/james/asm-llm-lfm3      (default)
+  asm_shim=/var/lib/james/asmllm_server.py (default)
 
 Atenção: literais X-Polio não têm escape por '\' — o JSON sai montado com
 aspas simples e Chr(92) para a barra.
@@ -78,7 +85,7 @@ Lê ~/.config/advos/james.conf (chave=valor por linha) sobre os defaults.
         urlAsr, urlTts}
 /*/
 Static Function Configura()
-	Local aConf := {"/var/lib/james/lfm3-omni-2b.gguf", "8080", "", "", "sim", "male", "6", "", ""} as Array
+	Local aConf := {"/var/lib/james/lfm3-omni-2b.gguf", "8080", "", "", "sim", "male", "6", "", "", "llama", "", "", "", "", ""} as Array
 	Local cArq  := GetEnv("HOME") + "/.config/advos/james.conf" as Character
 	Local aLin  := {} as Array
 	Local nI    := 0 as Numeric
@@ -115,6 +122,18 @@ Static Function Configura()
 				aConf[8] := cV
 			ElseIf cK == "tts" .And. !Empty(cV)
 				aConf[9] := cV
+			ElseIf cK == "backend" .And. !Empty(cV)
+				aConf[10] := Lower(cV)
+			ElseIf cK == "asm_text" .And. !Empty(cV)
+				aConf[11] := cV
+			ElseIf cK == "asm_audio" .And. !Empty(cV)
+				aConf[12] := cV
+			ElseIf cK == "asm_codec" .And. !Empty(cV)
+				aConf[13] := cV
+			ElseIf cK == "asm_bin" .And. !Empty(cV)
+				aConf[14] := cV
+			ElseIf cK == "asm_shim" .And. !Empty(cV)
+				aConf[15] := cV
 			EndIf
 		Next nI
 	EndIf
@@ -129,6 +148,12 @@ Static Function Configura()
 	EndIf
 	If Empty(aConf[9])
 		aConf[9] := "http://127.0.0.1:" + aConf[2] + "/tts"
+	EndIf
+	If Empty(aConf[14])
+		aConf[14] := "/var/lib/james/asm-llm-lfm3"
+	EndIf
+	If Empty(aConf[15])
+		aConf[15] := "/var/lib/james/asmllm_server.py"
 	EndIf
 Return aConf
 
@@ -162,17 +187,28 @@ Static Function SaudeFim(oApp, oSt, aJar, nTent, nRc)
 	Local nEsp  := 0  as Numeric
 
 	If nRc == 0
-		oSt:SetValue("James pronto — llama-server no ar")
+		oSt:SetValue("James pronto — servidor no ar")
 		oSt:Set("type", "success")
 		Return
 	EndIf
 	If nTent == 1
-		oSt:SetValue("Subindo o llama-server...")
-		oSt:Set("type", "warning")
-		oApp:Spawn("systemd-run", {"--user", "--unit=james-llm", "--collect", ;
-			"llama-server", "-m", aConf[1], "--port", aConf[2], ;
-			"-c", "8192", "--reasoning", "off"}, {|c| .T.}, ;
-			{|n| ServidorSubiu(oApp, oSt, aJar, n)})
+		If aConf[10] == "asm"
+			oSt:SetValue("Subindo o asm-llm-lfm3 (backend asm)...")
+			oSt:Set("type", "warning")
+			oApp:Spawn("systemd-run", {"--user", "--unit=james-llm", "--collect", ;
+				"python3", aConf[15], "--bin", aConf[14], ;
+				"--text-model", aConf[11], "--audio-model", aConf[12], ;
+				"--codec-model", aConf[13], "--port", aConf[2], ;
+				"--threads", "4"}, {|c| .T.}, ;
+				{|n| ServidorSubiu(oApp, oSt, aJar, n)})
+		Else
+			oSt:SetValue("Subindo o llama-server...")
+			oSt:Set("type", "warning")
+			oApp:Spawn("systemd-run", {"--user", "--unit=james-llm", "--collect", ;
+				"llama-server", "-m", aConf[1], "--port", aConf[2], ;
+				"-c", "8192", "--reasoning", "off"}, {|c| .T.}, ;
+				{|n| ServidorSubiu(oApp, oSt, aJar, n)})
+		EndIf
 		Return
 	EndIf
 	If nTent < 4
@@ -186,9 +222,9 @@ Static Function SaudeFim(oApp, oSt, aJar, nTent, nRc)
 			{|| oApp:KillTimer(aT[1]), VerSaude(oApp, oSt, aJar, nTent + 1)})
 		Return
 	EndIf
-	oSt:SetValue("llama-server fora do ar — veja ~/.config/advos/james.conf")
+	oSt:SetValue("Servidor do James fora do ar — veja ~/.config/advos/james.conf")
 	oSt:Set("type", "danger")
-	oApp:Notify("Inicie o llama-server manualmente", "error")
+	oApp:Notify("Inicie o servidor do James manualmente", "error")
 Return
 
 /*/{Protheus.doc} ServidorSubiu

@@ -52,6 +52,7 @@
     bluez # bluetoothctl
     networkmanager # nmcli
     curl
+    python3 # shim asmllm_server.py (backend=asm do James)
   ];
 
   fonts.packages = with pkgs; [ noto-fonts noto-fonts-color-emoji ];

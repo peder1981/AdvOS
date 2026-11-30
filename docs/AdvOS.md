@@ -354,6 +354,24 @@ llama-server -m /var/lib/james/lfm3-omni-2b.gguf --port 8080 -c 8192
 | `mic_seg` | `6` | segundos de gravação do push-to-talk (1–60) |
 | `asr` | derivada de `porta` | endpoint de transcrição (`/v1/audio/transcriptions`) |
 | `tts` | derivada de `porta` | endpoint de síntese (`/tts`) |
+| `backend` | `llama` | `llama` (llama-server) ou `asm` (shim `asmllm_server.py` sobre o `asm-llm-lfm3` do llm.asm — inferência 100% asm, sem llama.cpp) |
+| `asm_text` | `/var/lib/james/text.asmbin` | `.asmbin` do backbone texto (v3 Q8) — só `backend=asm` |
+| `asm_audio` | `/var/lib/james/audio.asmbin` | `.asmbin` v6 áudio (encoder+depth decoder) — só `backend=asm` |
+| `asm_codec` | `/var/lib/james/codec.asmbin` | `.asmbin` v1 codec (TTS → WAV) — só `backend=asm` |
+| `asm_bin` | `/var/lib/james/asm-llm-lfm3` | binário asm-llm-lfm3 — só `backend=asm` |
+| `asm_shim` | `/var/lib/james/asmllm_server.py` | shim HTTP Python (`tools/asmllm_server.py` do repo llm.asm) — só `backend=asm` |
+
+**Backend asm (`backend=asm`):** o app sobe `python3 asmllm_server.py
+--bin <asm_bin> --text-model <asm_text> --audio-model <asm_audio>
+--codec-model <asm_codec> --port <porta> --threads 4` via
+`systemd-run --user --unit=james-llm`. O shim expõe os mesmos endpoints
+(`/health`, `/v1/chat/completions`, `/v1/audio/transcriptions`, `/tts`)
+executando o binário asm one-shot por request — serializado por lock.
+Requer `python3` no sistema (presente em `nix/base.nix`). Cada inferência
+remapeia os `.asmbin` (~700 MB) — latência maior que o llama-server, mas
+zero dependência de llama.cpp. ASR e chat já verificados E2E; o TTS asm
+gera fala fluente porém com conteúdo ainda em validação (ver
+`08-lfm3-audio/README.md` no llm.asm).
 
 **Português e voz:** o system prompt define o James como mordomo digital que
 responde sempre em português brasileiro, com fala formal e cortês. O TTS envia
@@ -557,7 +575,7 @@ AdvOS/
 │   └── apps/
 │       ├── ide.prw        Mini IDE X-Polio
 │       ├── monitor.prw    Monitor do sistema
-│       ├── james.prw      James (chat com llama-server local)
+│       ├── james.prw      James (chat; backend llama-server ou asm)
 │       ├── jogos.prw      menu dos jogos
 │       └── jogo_*.prw     tetris, bricks, gorila, nibbles, poker
 ├── sessao/                advos-session, advos-painel, advos-abrir, sway.conf
