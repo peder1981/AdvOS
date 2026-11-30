@@ -103,6 +103,25 @@ própria.
 | ![Mini IDE: terminal](docs/img/ide-03-terminal.png) | ![Monitor do sistema](docs/img/monitor-01.png) |
 | **Terminal.** `AdvTerminal` (xterm.js com um pty real). | **Monitor do sistema.** Gauge de memória, carga da bateria e gráfico do load average, atualizados a cada 2 s. |
 
+## Jogos
+
+Menu em `/app/jogos` (Painel → Jogos), cinco jogos clássicos em X-Polio puro com
+render em `PoHtml` e teclado via `OnKeyDown`:
+
+| Jogo | Rota | Controles | Verificado em teste real |
+|------|------|-----------|--------------------------|
+| Tetris | `/app/jogo_tetris` | setas movem/giram, Espaço derruba, P pausa | peças caem e travam, pontos/linhas/nível/recorde atualizam |
+| Bricks | `/app/jogo_bricks` | A/D ou setas, Espaço lança | raquete move, bola lança, tijolo quebrado pagou +15 |
+| Gorila | `/app/jogo_gorila` | setas ângulo/força, Enter/Espaço lança | banana em parábola com vento, dano colateral -5 HP confirmado |
+| Nibbles | `/app/jogo_nibbles` | setas/WASD, P pausa | movimento, spawn de comida, morte por parede e restart |
+| Poker | `/app/jogo_poker` | 1-5 hold, D/Enter compra | mão de 4 espadas → hold → draw → flush pagou 6 créditos |
+
+Os testes foram feitos jogando de verdade no browser (teclas sintéticas +
+leitura do estado renderizado). Ressalvas honestas: no Nibbles a ingestão de
+comida não foi exercitada no teste automatizado (a cobra morre rápido demais
+para guiar às cegas) e no Gorila foi observada uma vez uma banana que ficou
+esticada num telhado sem encerrar o lance — vale um olho em partidas longas.
+
 ## Tela de login do sistema instalado
 
 ![tuigreet no sistema instalado](docs/img/qemu-02-login.png)
@@ -195,15 +214,16 @@ particiona, formata e instala o sistema num disco virtual de 24 GB e devolve
 | `src/comum.prw` | Rotinas comuns: execução sem shell, parsing do `lsblk`/`nmcli`, validações |
 | `src/apps/ide.prw` | Mini IDE X-Polio (editor + terminal) |
 | `src/apps/monitor.prw` | Monitor do sistema |
-| `src/apps/james.prw` | James: chat de texto e voz com llama-server local (LFM3) |
-| `sessao/` | Scripts de sessão e `sway.conf` |
+| `src/apps/james.prw` | James: chat de texto e voz — backend `llama` (llama-server) ou `asm` (binário NASM via shim), autostart no boot |
+| `src/apps/jogos.prw` + `jogo_*.prw` | Menu e os cinco jogos clássicos (Tetris, Bricks, Gorila, Nibbles, Poker) |
+| `sessao/` | Scripts de sessão (`advos-session`, `advos-painel`, `advos-abrir`, `advos-james`) e `sway.conf` |
 | `nix/hardware-vilboz.nix` | Tudo o que é específico do Chromebook |
 | `nix/base.nix` | Comum ao live e ao sistema instalado |
 | `nix/instalado.nix` | Sistema do disco (genérico, vai pronto dentro da ISO) |
 | `nix/live.nix` | ISO live e serviço do instalador |
 | `nix/pacote.nix` | Pacote `advos`: advplc, fontes, scripts de sessão |
 | `tests/` | Testes de unidade (X-Polio), do serve e ponta a ponta (QEMU) |
-| `vendor/advplc` | Binário do AdvPP v4.8.5 (ver `vendor/advplc.rev`) |
+| `vendor/advplc` | Binário do AdvPP v4.12.1 (ver `vendor/advplc.rev`) |
 | `docs/` | Documentação completa (`AdvOS.md` / `AdvOS.pdf`) e capturas |
 
 ## Documentação
