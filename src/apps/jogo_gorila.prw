@@ -39,10 +39,11 @@ Return
 Static Function NovoJogo()
 	Local aB := Predios() as Array
 	// {estado,pausa,vez,angP1,forP1,angP2,forP2,hpP1,hpP2,scP1,scP2,
-	//  rodada,predios,gorP1,gorP2,banana,vento,msg,lances,vencedor,dano flags}
+	//  rodada,predios,gorP1,gorP2,banana,vento,msg,lances,vencedor,dano flags,
+	//  ticks de voo (timeout)
 	Local aJ := {1, .F., 1, 45, 55, 45, 55, 100, 100, 0, 0, 1, aB,;
-		Gorila(aB, 1), Gorila(aB, 2), {0, 0, 0, 0, 0, .F., 0}, Vento(),;
-		"", 0, 0, .F., .F., .F.}
+		Gorila(aB, 1), Gorila(aB, 2), {0, 0, 0, 0, 0, .F., 0, 0}, Vento(),;
+		"", 0, 0, .F., .F., .F., 0}
 Return aJ
 
 /*/{Protheus.doc} Predios - um fixo em cada ponta (base dos gorilas)
@@ -144,13 +145,14 @@ Static Function Arremesso(aJ)
 		nRad := aJ[4] * 0.0174533
 	EndIf
 Return {aG[1] + 2, aG[2] - 4,;
-	nDir * Cos(nRad) * nSpd, -Sin(nRad) * nSpd, 0, .F., 0}
+	nDir * Cos(nRad) * nSpd, -Sin(nRad) * nSpd, 0, .F., 0, 0}
 
 /*/{Protheus.doc} Lanca - dispara a banana do jogador da vez
 /*/
 Static Function Lanca(aJ)
 	aJ[16] := Arremesso(aJ)
 	aJ[19] += 1
+	aJ[24] := 0
 	aJ[21] := .F.
 	aJ[22] := .F.
 	aJ[23] := .F.
@@ -167,12 +169,17 @@ Static Function Tick(oApp, oHtml, aJ)
 	If aJ[1] != 2 .or. aJ[2]
 		Return
 	EndIf
-	For nI := 1 To 2
-		lVoo := PassoFis(aJ[16], aJ[17], aJ[13], aJ[14], aJ[15])
-		If !lVoo
-			Exit
-		EndIf
-	EndDo
+	aJ[24] += 1
+	If aJ[24] > 500
+		lVoo := .F.
+	Else
+		For nI := 1 To 2
+			lVoo := PassoFis(aJ[16], aJ[17], aJ[13], aJ[14], aJ[15])
+			If !lVoo
+				Exit
+			EndIf
+		Next nI
+	EndIf
 	If !lVoo
 		FimDoLance(aJ)
 	EndIf
@@ -189,6 +196,7 @@ em telhado) ou sai da tela
 Static Function PassoFis(aB, nWind, aBldgs, aG1, aG2)
 	Local nPx := 0 as Numeric, nPy := 0 as Numeric
 	Local nC := 0 as Numeric, nR := 0 as Numeric, nI := 0 as Numeric
+	Local nWall := 0 as Numeric
 	Local aBld := Nil as Variant
 	nPx := aB[1]
 	nPy := aB[2]
@@ -222,27 +230,47 @@ Static Function PassoFis(aB, nWind, aBldgs, aG1, aG2)
 		For nI := 1 To Len(aBldgs)
 			aBld := aBldgs[nI]
 			If nC >= aBld[1] .and. nC <= aBld[2] .and. nR >= aBld[4]
-				If aB[4] > 0 .and. nPy < aBld[4]            // telhado
+				If nPy > aBld[4]
+					// ja estava dentro do predio (passou do telhado
+					// na direcao horizontal): ejeta pela lateral mais
+					// proxima — sem isto a banana oscilava para sempre
+					// dentro do predio (lateral reverte p/ posicao que
+					// tambem ja estava dentro)
+					If nC - aBld[1] <= aBld[2] - nC
+						aB[1] := aBld[1] - 0.1
+						aB[3] := -Abs(aB[3]) * 0.6
+					Else
+						aB[1] := aBld[2] + 0.1
+						aB[3] := Abs(aB[3]) * 0.6
+					EndIf
+					aB[2] := nPy
+					aB[4] *= 0.8
+					nWall := 1
+				ElseIf aB[4] > 0                                // telhado
 					aB[2] := aBld[4]
 					aB[4] := -aB[4] * 0.5
 					aB[3] *= 0.75
-				Else                                          // lateral
+				Else                                              // lateral
 					aB[1] := nPx
 					aB[2] := nPy
 					aB[3] := -aB[3] * 0.6
 					aB[4] *= 0.8
+					nWall := 1
 				EndIf
 				aB[6] := .T.
 				Exit
 			EndIf
 		Next nI
 	EndIf
+	If nWall == 1
+		aB[8] += 1
+	EndIf
 	If Abs(aB[3]) + Abs(aB[4]) < 0.09                 // parada?
 		aB[7] += 1
 	Else
 		aB[7] := 0
 	EndIf
-	If aB[7] >= 3 .and. (aB[2] >= 19.5 .or. EmTelhado(aB, aBldgs))
+	If aB[7] >= 3 .and. (aB[2] >= 19.5 .or. EmTelhado(aB, aBldgs) .or. aB[8] >= 3)
 		Return .F.
 	EndIf
 Return .T.
@@ -325,7 +353,7 @@ Return
 /*/{Protheus.doc} FimDoLance - alterna a vez e sorteia o proximo vento
 /*/
 Static Function FimDoLance(aJ)
-	If aJ[18] == ""
+	If aJ[18] == "" .Or. aJ[18] == "BANANA NO AR!"
 		aJ[18] := "BANANA PAROU."
 	EndIf
 	aJ[1] := 1
