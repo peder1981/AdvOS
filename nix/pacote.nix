@@ -1,6 +1,6 @@
 # Pacote "advos": compilador/VM AdvPP (advplc), programas X-Polio do sistema,
 # scripts de sessão e configuração do sway.
-{ lib, stdenv, runtimeShell, chromium, curl, sway, coreutils, procps }:
+{ lib, stdenv, runtimeShell, chromium, curl, sway, coreutils, procps, james-payload }:
 
 stdenv.mkDerivation {
   pname = "advos";
@@ -29,6 +29,16 @@ stdenv.mkDerivation {
     install -Dm644 -t $out/share/advos src/*.prw
     install -Dm644 -t $out/share/advos/apps src/apps/*.prw
     install -Dm644 sessao/sway.conf $out/share/advos/sway.conf
+
+    # Payload James (backend asm): input flake ../advos-james — fora do
+    # repo porque os .asmbin (~2.4 GB) nao cabem no git. Preparado por
+    # tools/preparar-james.sh; sem ele o flake nem avalia.
+    install -Dm755 ${james-payload}/asm-llm-lfm3 $out/share/james/asm-llm-lfm3
+    install -Dm644 ${james-payload}/asmllm_server.py $out/share/james/asmllm_server.py
+    mkdir -p $out/share/james/models
+    for m in text audio codec; do
+      install -Dm644 ${james-payload}/$m.asmbin $out/share/james/models/$m.asmbin
+    done
 
     for s in advos-session advos-painel advos-abrir advos-james; do
       substitute sessao/$s $out/bin/$s \

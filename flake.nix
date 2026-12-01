@@ -2,12 +2,19 @@
   description = "AdvOS — sistema para o Lenovo 100e Gen 3 (Vilboz) com interface em AdvPL/TLPP (AdvPP)";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
+  # Payload do James (backend asm, ~2.4 GB): fora do repo porque .asmbin
+  # nao cabe no git. Populado por tools/preparar-james.sh. Path absoluto
+  # porque input `path:` relativo nao pode sair da arvore da flake.
+  inputs.james-payload = {
+    url = "path:/home/peder/Projetos/advos-james";
+    flake = false;
+  };
 
-  outputs = { nixpkgs, ... }:
+  outputs = { nixpkgs, james-payload, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      advos = pkgs.callPackage ./nix/pacote.nix { };
+      advos = pkgs.callPackage ./nix/pacote.nix { inherit james-payload; };
 
       instalado = nixpkgs.lib.nixosSystem {
         inherit system;

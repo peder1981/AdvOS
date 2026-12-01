@@ -325,21 +325,31 @@ do James é sintetizada via `POST /tts` (`{"input","voice"}` → WAV 24 kHz) e
 tocada com `aplay` em `/tmp/james_out.wav`; falhas de voz não quebram o
 chat.
 
-**Pré-requisitos:**
+**Pré-requisitos:** nenhum na ISO padrão — o backend **asm** viaja
+embutido no pacote (`share/james/`: `asm-llm-lfm3`, `asmllm_server.py` e os
+três `.asmbin` de texto/áudio/codec, ~2,4 GB). A alternativa `llama` exige
+instalação manual: um `llama-server` (llama.cpp b11960+) e o GGUF
+`LiquidAI/LFM3-Omni-2B-GGUF` (Q4_K_M) em `/var/lib/james/`.
 
-- um `llama-server` compilado a partir do upstream `llama.cpp` (b11960 ou
-  mais novo);
-- o GGUF `LiquidAI/LFM3-Omni-2B-GGUF` (Q4_K_M) em `/var/lib/james/`, ou o
-  caminho apontado na configuração.
-
-**Como iniciar:** o backend sobe sozinho em duas situações: (1) no boot da
-sessão, `advos-james` (chamado por `advos-painel`) lê `james.conf` e sobe o
-servidor via `systemd-run --user --unit=james-llm` — se os modelos estiverem
-instalados; (2) ao abrir o app, o health check (`GET /health`) tenta subir o
+**Como iniciar:** o backend sobe sozinho no boot da sessão —
+`advos-james` (chamado por `advos-painel`) semeia
+`~/.config/advos/james.conf` no primeiro boot quando o payload asm está
+completo (backend=asm + caminhos da ISO) e sobe o servidor via
+`systemd-run --user --unit=james-llm`. Sem conf e sem payload utilizável,
+tenta o backend `llama` se houver `llama-server` + GGUF; sem nada, sai em
+silêncio. Ao abrir o app, o health check (`GET /health`) tenta subir o
 servidor sozinho com `systemd-run` e retenta uma vez. Se falhar, o status
 avisa e o servidor pode ser iniciado manualmente:
 
 ```sh
+# backend asm (o da ISO)
+python3 /nix/store/*-advos-*/share/james/asmllm_server.py \
+  --bin /nix/store/*-advos-*/share/james/asm-llm-lfm3 \
+  --text-model /nix/store/*-advos-*/share/james/models/text.asmbin \
+  --audio-model /nix/store/*-advos-*/share/james/models/audio.asmbin \
+  --codec-model /nix/store/*-advos-*/share/james/models/codec.asmbin \
+  --port 8080 --threads 4
+# ou backend llama
 llama-server -m /var/lib/james/lfm3-omni-2b.gguf --port 8080 -c 8192
 ```
 
@@ -356,12 +366,12 @@ llama-server -m /var/lib/james/lfm3-omni-2b.gguf --port 8080 -c 8192
 | `mic_seg` | `6` | segundos de gravação do push-to-talk (1–60) |
 | `asr` | derivada de `porta` | endpoint de transcrição (`/v1/audio/transcriptions`) |
 | `tts` | derivada de `porta` | endpoint de síntese (`/tts`) |
-| `backend` | `llama` | `llama` (llama-server) ou `asm` (shim `asmllm_server.py` sobre o `asm-llm-lfm3` do llm.asm — inferência 100% asm, sem llama.cpp) |
-| `asm_text` | `/var/lib/james/text.asmbin` | `.asmbin` do backbone texto (v3 Q8) — só `backend=asm` |
-| `asm_audio` | `/var/lib/james/audio.asmbin` | `.asmbin` v6 áudio (encoder+depth decoder) — só `backend=asm` |
-| `asm_codec` | `/var/lib/james/codec.asmbin` | `.asmbin` v1 codec (TTS → WAV) — só `backend=asm` |
-| `asm_bin` | `/var/lib/james/asm-llm-lfm3` | binário asm-llm-lfm3 — só `backend=asm` |
-| `asm_shim` | `/var/lib/james/asmllm_server.py` | shim HTTP Python (`tools/asmllm_server.py` do repo llm.asm) — só `backend=asm` |
+| `backend` | `asm` na ISO (autodetect); `llama` sem payload | `llama` (llama-server) ou `asm` (shim `asmllm_server.py` sobre o `asm-llm-lfm3` do llm.asm — inferência 100% asm, sem llama.cpp) |
+| `asm_text` | `<iso>/share/james/models/text.asmbin` | `.asmbin` do backbone texto (v3 Q8) — só `backend=asm` |
+| `asm_audio` | `<iso>/share/james/models/audio.asmbin` | `.asmbin` v6 áudio (encoder+depth decoder) — só `backend=asm` |
+| `asm_codec` | `<iso>/share/james/models/codec.asmbin` | `.asmbin` v1 codec (TTS → WAV) — só `backend=asm` |
+| `asm_bin` | `<iso>/share/james/asm-llm-lfm3` | binário asm-llm-lfm3 — só `backend=asm` |
+| `asm_shim` | `<iso>/share/james/asmllm_server.py` | shim HTTP Python (`tools/asmllm_server.py` do repo llm.asm) — só `backend=asm` |
 
 **Backend asm (`backend=asm`):** o app sobe `python3 asmllm_server.py
 --bin <asm_bin> --text-model <asm_text> --audio-model <asm_audio>
@@ -579,7 +589,9 @@ AdvOS/
 │       ├── james.prw      James (chat; backend llama-server ou asm)
 │       ├── jogos.prw      menu dos jogos
 │       └── jogo_*.prw     tetris, bricks, gorila, nibbles, poker
-├── sessao/                advos-session, advos-painel, advos-abrir, sway.conf
+├── sessao/                advos-session, advos-painel, advos-abrir, advos-james, sway.conf
+├── tools/preparar-james.sh  popula ../advos-james (payload asm do James,
+│                          ~2,4 GB fora do repo — input flake path:)
 ├── nix/                   base, hardware-vilboz, instalado, live, pacote
 ├── tests/                 unidade.prw, serve.sh, e2e.sh
 ├── vendor/                advplc (AdvPP v4.12.1) + advplc.rev

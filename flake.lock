@@ -1,5 +1,18 @@
 {
   "nodes": {
+    "james-payload": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796119882,
+        "narHash": "sha256-qNk99vgb/U/tvRiZ5hjvOw0HoMLu9jQByU6Aap6kTes=",
+        "path": "/home/peder/Projetos/advos-james",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/peder/Projetos/advos-james",
+        "type": "path"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1767313136,
@@ -18,6 +31,7 @@
     },
     "root": {
       "inputs": {
+        "james-payload": "james-payload",
         "nixpkgs": "nixpkgs"
       }
     }
