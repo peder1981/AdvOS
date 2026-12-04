@@ -291,7 +291,7 @@ Static Function Responde(oApp, oTab, oSt, oBtn, aJar, nRc, aOut)
 
 	aJar[3] := .F.
 	oBtn:SetDisabled(.F.)
-	// fromJson devolve NIL no sucesso e texto do erro na falha (semântica)
+	// fromJson devolve NIL no sucesso e texto do erro na falha (semântica do ERP de referência)
 	If nRc == 0 .And. ValType(cErro) != "C"
 		cResp := cValToChar(jResp["choices"][1]["message"]["content"]) as Character
 	EndIf
