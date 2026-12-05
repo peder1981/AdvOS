@@ -5,7 +5,7 @@
 O AdvOS foi feito para o **Lenovo 100e Gen 3 Chromebook** (placa Google Vilboz, AMD 3015e).
 Kernel Linux e NixOS cuidam dos drivers. O painel, as configurações, o instalador e os
 aplicativos são programas X-Polio (`.prw`, em CP-1252, como no ERP de referência) que rodam no
-[AdvPP](https://github.com/peder1981/AdvPP). As telas são desenhadas com componentes **X-Polio**
+[AdvPP](https://github.com/peder1981/X-Polio). As telas são desenhadas com componentes **X-Polio**
 servidos pelo `advplc serve`.
 
 ![AdvOS live: painel X-Polio em X-Polio, com o instalador na aba ao lado (QEMU)](docs/img/qemu-01-live.png)

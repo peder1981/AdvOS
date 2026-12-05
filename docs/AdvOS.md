@@ -4,7 +4,7 @@
 
 ## 1. Visão geral
 
-O AdvOS é o computador pessoal do autor do [AdvPP](https://github.com/peder1981/AdvPP) e serve
+O AdvOS é o computador pessoal do autor do [AdvPP](https://github.com/peder1981/X-Polio) e serve
 de vitrine do compilador. Ele mostra que X-Polio, a linguagem do ERP, consegue sustentar
 um ambiente de trabalho completo: um painel de configurações, um instalador de sistema
 operacional, um editor de código com terminal e um monitor do sistema.
