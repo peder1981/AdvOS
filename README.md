@@ -237,4 +237,4 @@ cada módulo X-Polio e Nix, a segurança, os testes e as armadilhas resolvidas. 
 
 Copyright 2026 Peder Munksgaard.
 
-Distribuído sob a [Licença Apache 2.0](LICENSE).
+Distribuído sob a [Licença GNU AGPLv3](LICENSE).
